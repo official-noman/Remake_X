@@ -1,43 +1,162 @@
-version: '3.8'
+# Remake_X production — STANDALONE file for one VPS. Do NOT layer it over
+# docker-compose.yml (compose merge would re-expose dev bind mounts/ports).
+#
+# Release procedure (run in this order, from the repo dir on the VPS):
+#   export IMAGE_TAG=<git-sha-or-latest>          # tag pushed by CI to GHCR
+#   docker compose -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate --no-input
+#   docker compose -f docker-compose.prod.yml run --rm web python manage.py collectstatic --no-input
+#   docker compose -f docker-compose.prod.yml up -d
+#   curl -fsS http://127.0.0.1/healthz
+#
+# Requires a real .env next to this file (see .env.example / README_DEPLOY.md):
+# DEBUG=False, SECRET_KEY, ALLOWED_HOSTS=<your domain>, POSTGRES_*,
+# DATABASE_URL=postgres://<user>:<pass>@db:5432/<db>, REDIS_URL=redis://redis:6379/0
+# Only nginx publishes ports (80/443). db/redis/web/ws stay on the compose network.
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app: &app
+  image: ghcr.io/official-noman/remake_x:${IMAGE_TAG:-latest}
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DEBUG: "False"
+    REDIS_URL: redis://redis:6379/0
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CELERY_RESULT_BACKEND: redis://redis:6379/0
+  logging: *default-logging
 
 services:
-  web:
-    command: gunicorn upcycle.wsgi:application --bind 0.0.0.0:8000 --workers 4 --timeout 120 --access-logfile - --error-logfile -
+  db:
+    image: postgres:15-alpine
     restart: unless-stopped
-    volumes: []
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-remake_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-remake_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # No published ports: reachable only from other compose services.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-remake_user} -d $${POSTGRES_DB:-remake_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *default-logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1", "--loglevel", "warning"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging: *default-logging
+
+  web:
+    <<: *app
+    command: ["gunicorn", "upcycle.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--timeout", "120", "--access-logfile", "-", "--error-logfile", "-"]
+    volumes:
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
     deploy:
       resources:
         limits:
           memory: 512M
 
   worker:
-    restart: unless-stopped
-    volumes: []
+    <<: *app
+    command: ["celery", "-A", "upcycle", "worker", "-l", "info", "--concurrency=2"]
+    volumes:
+      - media_volume:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      disable: true
     deploy:
       resources:
         limits:
-          memory: 256M
+          memory: 384M
 
   beat:
-    restart: unless-stopped
-    volumes: []
-
-  ws:
-    restart: unless-stopped
-    volumes: []
+    <<: *app
+    # Schedule file in /tmp so it never lands in the repo/image layer.
+    command: ["celery", "-A", "upcycle", "beat", "-l", "info", "--schedule=/tmp/celerybeat-schedule"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      disable: true
     deploy:
       resources:
         limits:
           memory: 256M
 
-  db:
-    restart: unless-stopped
-
-  redis:
-    restart: unless-stopped
+  ws:
+    <<: *app
+    command: ["daphne", "-b", "0.0.0.0", "-p", "8001", "upcycle.asgi:application"]
+    volumes:
+      - media_volume:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
 
   nginx:
+    image: nginx:1.25-alpine
     restart: unless-stopped
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - static_volume:/usr/share/nginx/html/static:ro
+      - media_volume:/usr/share/nginx/html/media:ro
+      # Uncomment once certbot certs exist (see nginx.conf TLS block):
+      # - /etc/letsencrypt:/etc/letsencrypt:ro
+      # - certbot_www:/var/www/certbot:ro
     ports:
       - "80:80"
       - "443:443"
+    depends_on:
+      - web
+      - ws
+    logging: *default-logging
+
+volumes:
+  postgres_data:
+  redis_data:
+  static_volume:
+  media_volume:
+  # certbot_www:

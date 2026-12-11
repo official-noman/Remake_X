@@ -1,46 +1,53 @@
-# Stage 1: Builder
-FROM python:3.11-slim as builder
+# syntax=docker/dockerfile:1
 
-# Install build dependencies
+# ---- Stage 1: builder (install runtime deps into a venv) ----
+FROM python:3.11-slim AS builder
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    libpq-dev \
+        gcc \
+        libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /install
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 
-# Copy requirements and install them into /install
+WORKDIR /build
 COPY requirements.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+RUN pip install --upgrade pip && pip install -r requirements.txt
 
-# Stage 2: Runtime
-FROM python:3.11-slim
+# ---- Stage 2: runtime ----
+FROM python:3.11-slim AS runtime
 
-# Install runtime dependencies for psycopg2 (libpq)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpq5 \
-    && rm -rf /var/lib/apt/lists/*
-
-# Create non-root user appuser
-RUN useradd -m -u 1000 appuser
-
-# Copy installed packages from builder
-COPY --from=builder /install /usr/local
-
-# Set working directory and environment variables
-WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONPATH=/app
+    PYTHONPATH=/app \
+    PATH="/opt/venv/bin:$PATH"
 
-# Copy project files and set ownership
+# libpq5: runtime lib for psycopg2
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libpq5 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 1000 appuser
+
+COPY --from=builder /opt/venv /opt/venv
+
+WORKDIR /app
+# .dockerignore keeps .env, .git, staticfiles/, media/ etc. out of the image.
 COPY --chown=appuser:appuser . /app/
+RUN mkdir -p /app/staticfiles /app/media \
+    && chown appuser:appuser /app/staticfiles /app/media
 
 USER appuser
 
-# Healthcheck
-HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-    CMD python manage.py check --deploy || exit 1
+EXPOSE 8000
 
-# Default command for web service
-CMD ["gunicorn", "upcycle.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "4", "--timeout", "120"]
+# Liveness only (no DB/Odoo dependency). Worker/beat/ws override/disable
+# this in compose since they don't serve HTTP on 8000.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4).status == 200 else 1)"
+
+# 2 workers suits a small (1-2 vCPU / 2-4 GB) VPS; scale via compose command.
+CMD ["gunicorn", "upcycle.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--timeout", "120", "--access-logfile", "-", "--error-logfile", "-"]

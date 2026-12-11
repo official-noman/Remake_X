@@ -33,9 +33,9 @@
                 <a href="/profile/" class="text-gray-600 hover:text-green-600">
                     <span class="material-icons">person</span>
                 </a>
-                <a href="/logout/" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center">
+                <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center">
                     <span class="material-icons mr-2">logout</span>Logout
-                </a>
+                </button></form>
             </div>
         </div>
     </nav>
@@ -66,7 +66,7 @@
                 </div>
                 <p class="text-gray-700 font-semibold mb-4">Session Charge: <span class="text-green-600">$49</span></p>
                 <button class="hire-btn w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition-all"
-                    data-name="John Doe" data-charge="49">
+                    data-name="John Doe">
                     Hire Now
                 </button>
             </div>
@@ -85,7 +85,7 @@
                 </div>
                 <p class="text-gray-700 font-semibold mb-4">Session Charge: <span class="text-green-600">$99</span></p>
                 <button class="hire-btn w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition-all"
-                    data-name="Jane Smith" data-charge="99">
+                    data-name="Jane Smith">
                     Hire Now
                 </button>
             </div>
@@ -104,7 +104,7 @@
                 </div>
                 <p class="text-gray-700 font-semibold mb-4">Session Charge: <span class="text-green-600">$29</span></p>
                 <button class="hire-btn w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition-all"
-                    data-name="Alex Green" data-charge="29">
+                    data-name="Alex Green">
                     Hire Now
                 </button>
             </div>
@@ -123,7 +123,7 @@
                 </div>
                 <p class="text-gray-700 font-semibold mb-4">Session Charge: <span class="text-green-600">$59</span></p>
                 <button class="hire-btn w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition-all"
-                    data-name="Emily Brown" data-charge="59">
+                    data-name="Emily Brown">
                     Hire Now
                 </button>
             </div>
@@ -142,7 +142,7 @@
                 </div>
                 <p class="text-gray-700 font-semibold mb-4">Session Charge: <span class="text-green-600">$39</span></p>
                 <button class="hire-btn w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition-all"
-                    data-name="Michael Lee" data-charge="39">
+                    data-name="Michael Lee">
                     Hire Now
                 </button>
             </div>
@@ -161,7 +161,7 @@
                 </div>
                 <p class="text-gray-700 font-semibold mb-4">Session Charge: <span class="text-green-600">$79</span></p>
                 <button class="hire-btn w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition-all"
-                    data-name="Sarah Johnson" data-charge="79">
+                    data-name="Sarah Johnson">
                     Hire Now
                 </button>
             </div>
@@ -191,7 +191,6 @@
       document.querySelectorAll('.hire-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           const name   = btn.dataset.name;
-          const charge = btn.dataset.charge;
 
           // Loading state
           btn.disabled      = true;
@@ -201,7 +200,7 @@
             const res  = await fetch(HIRE_URL, {
               method:  'POST',
               headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-              body:    JSON.stringify({ name, charge }),
+              body:    JSON.stringify({ name }),
             });
             const data = await res.json();
 
@@ -214,7 +213,7 @@
               text:              'Information and invoice have been sent to your email.',
               confirmButtonText: '✓ Done',
               confirmButtonColor:'#16a34a',
-              showDenyButton:    true,
+              showDenyButton:    Boolean(data.whatsapp_url),
               denyButtonText:    '💬 Chat on WhatsApp',
               denyButtonColor:   '#25D366',
               reverseButtons:    true,

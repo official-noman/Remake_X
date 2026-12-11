@@ -1,6 +1,32 @@
+# Secrets — never commit real env files or keys
 .env
-db.sqlite3
+.env.*
+!.env.example
+*.pem
+*.key
+k8s/secret.yaml
+
+# Python
 __pycache__/
-media/
-static/
+*.py[cod]
+.venv/
 venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Django generated / runtime state
+staticfiles/
+static/
+media/
+db.sqlite3
+celerybeat-schedule
+*.log
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

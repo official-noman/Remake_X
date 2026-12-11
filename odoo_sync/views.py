@@ -12,7 +12,7 @@ from rest_framework.exceptions import APIException
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.pagination import CursorPagination
-from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
+from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -44,6 +44,13 @@ class OdooProductViewSet(viewsets.ReadOnlyModelViewSet):
     search_fields = ("odoo_name", "odoo_sku")
     ordering_fields = ("odoo_price", "odoo_qty_available", "last_synced_at")
     ordering = ("-last_synced_at",)
+
+    def get_permissions(self):
+        # Reads: any authenticated user. The mutating resolve_conflict
+        # action is staff-only.
+        if self.action == "resolve_conflict":
+            return [IsAdminUser()]
+        return [IsAuthenticated()]
 
     def get_queryset(self):
         return OdooProduct.objects.select_related("local_product").all()
@@ -77,7 +84,7 @@ class OdooProductViewSet(viewsets.ReadOnlyModelViewSet):
 
 class SyncLogViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = SyncLogSerializer
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAdminUser,)
     queryset = SyncLog.objects.all()
     filter_backends = (DjangoFilterBackend,)
     filterset_class = SyncLogFilter
@@ -98,12 +105,9 @@ class SyncConfigViewSet(
     viewsets.GenericViewSet,
 ):
     serializer_class = SyncConfigSerializer
+    # Staff-only for reads as well as writes: sync config is operational data.
+    permission_classes = (IsAdminUser,)
     queryset = SyncConfig.objects.all()
-
-    def get_permissions(self):
-        if self.action in ("update", "partial_update"):
-            return [IsAdminUser()]
-        return [IsAuthenticated()]
 
     def get_object(self) -> SyncConfig:
         sync_config, _created = SyncConfig.objects.get_or_create(id=1)
@@ -205,8 +209,13 @@ def _apply_local_values_to_odoo_product(odoo_product: OdooProduct) -> None:
 
 
 @api_view(["GET"])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminUser])
 def odoo_health_view(request: Request) -> Response:
+    """Staff-only: performs a live Odoo authentication on every hit.
+
+    Public liveness/readiness probes live in ``odoo_sync.health``
+    (``healthz_view`` / ``readyz_view``) and never call Odoo.
+    """
     health_data = check_odoo_connection()
     status_code = status.HTTP_200_OK if health_data["status"] == "ok" else status.HTTP_503_SERVICE_UNAVAILABLE
     return Response(health_data, status=status_code)

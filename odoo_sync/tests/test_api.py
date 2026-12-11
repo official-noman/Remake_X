@@ -178,25 +178,98 @@ def test_validation_error_wrapped_in_rfc7807(api_client):
 
 
 # ---------------------------------------------------------------------------
-# Health endpoint
+# Health endpoint (staff-only: live Odoo authentication on every hit)
 # ---------------------------------------------------------------------------
 
 @pytest.mark.django_db
-def test_health_endpoint_no_auth_required(anon_client):
-    """GET /health/ is publicly accessible."""
+def test_health_endpoint_requires_admin(anon_client, django_user_model):
+    """GET /health/ is staff-only, not public."""
     with patch("odoo_sync.views.check_odoo_connection",
                return_value={"status": "ok", "latency_ms": 10, "odoo_version": "16.0"}):
-        response = anon_client.get("/api/v1/odoo-sync/health/")
+        anon_response = anon_client.get("/api/v1/odoo-sync/health/")
 
-    assert response.status_code == status.HTTP_200_OK
-    assert response.data["status"] == "ok"
+        buyer = django_user_model.objects.create_user(username="buyer", password="pw")
+        buyer_client = APIClient()
+        buyer_client.force_authenticate(user=buyer)
+        buyer_response = buyer_client.get("/api/v1/odoo-sync/health/")
+
+    assert anon_response.status_code in (
+        status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN)
+    assert buyer_response.status_code == status.HTTP_403_FORBIDDEN
 
 
 @pytest.mark.django_db
-def test_health_endpoint_returns_503_when_down(anon_client):
-    """GET /health/ returns 503 when Odoo is unreachable."""
+def test_health_endpoint_admin_returns_503_when_down(api_client):
+    """GET /health/ returns 503 when Odoo is unreachable (admin client)."""
     with patch("odoo_sync.views.check_odoo_connection",
                return_value={"status": "down", "latency_ms": 9999, "odoo_version": "unknown"}):
-        response = anon_client.get("/api/v1/odoo-sync/health/")
+        response = api_client.get("/api/v1/odoo-sync/health/")
 
     assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+
+
+# ---------------------------------------------------------------------------
+# Staff-only mutations / operational data
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def buyer_client(db, django_user_model):
+    user = django_user_model.objects.create_user(username="buyer", password="pw")
+    client = APIClient()
+    client.force_authenticate(user=user)
+    return client
+
+
+@pytest.mark.django_db
+def test_buyer_forbidden_resolve_conflict(buyer_client):
+    """Non-staff users cannot resolve sync conflicts."""
+    product = make_odoo_product(odoo_id=1, sync_status=OdooProduct.SyncStatus.CONFLICT)
+
+    response = buyer_client.post(
+        f"/api/v1/odoo-sync/products/{product.pk}/resolve_conflict/"
+    )
+
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+    product.refresh_from_db()
+    assert product.sync_status == OdooProduct.SyncStatus.CONFLICT
+
+
+@pytest.mark.django_db
+def test_buyer_forbidden_sync_log_list(buyer_client):
+    """Non-staff users cannot read sync logs."""
+    response = buyer_client.get("/api/v1/odoo-sync/logs/")
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.django_db
+def test_buyer_forbidden_sync_config_read(buyer_client):
+    """Non-staff users cannot read sync config."""
+    response = buyer_client.get("/api/v1/odoo-sync/config/1/")
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.django_db
+def test_product_serializer_excludes_raw_data(api_client):
+    """raw_data is never exposed by the product API."""
+    make_odoo_product(odoo_id=1, raw_data={"internal": "payload"})
+
+    response = api_client.get("/api/v1/odoo-sync/products/")
+
+    assert response.status_code == status.HTTP_200_OK
+    assert "raw_data" not in response.data["results"][0]
+
+
+@pytest.mark.django_db
+def test_sync_log_serializer_excludes_error_detail(api_client):
+    """error_detail is never exposed by the sync-log API."""
+    SyncLog.objects.create(
+        sync_type=SyncLog.SyncType.FULL,
+        status=SyncLog.Status.FAILED,
+        error_detail={"internal": "payload"},
+    )
+
+    response = api_client.get("/api/v1/odoo-sync/logs/")
+
+    assert response.status_code == status.HTTP_200_OK
+    results = response.data["results"] if isinstance(response.data, dict) else response.data
+    assert "error_detail" not in results[0]

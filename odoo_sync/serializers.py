@@ -1,4 +1,8 @@
-"""DRF serializers for Odoo synchronization APIs."""
+"""DRF serializers for Odoo synchronization APIs.
+
+Field lists are explicit on purpose: internal payloads such as
+``OdooProduct.raw_data`` and ``SyncLog.error_detail`` are never exposed.
+"""
 
 from __future__ import annotations
 
@@ -29,7 +33,23 @@ class OdooProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OdooProduct
-        fields = "__all__"
+        fields = (
+            "id",
+            "odoo_id",
+            "local_product",
+            "odoo_name",
+            "odoo_sku",
+            "odoo_price",
+            "odoo_qty_available",
+            "odoo_active",
+            "odoo_categ_id",
+            "odoo_categ_name",
+            "last_synced_at",
+            "sync_status",
+            "sync_error_message",
+            "created_at",
+            "updated_at",
+        )
 
     def get_fields(self) -> dict[str, serializers.Field]:
         fields = super().get_fields()
@@ -39,7 +59,7 @@ class OdooProductSerializer(serializers.ModelSerializer):
 
 
 class SyncLogSerializer(serializers.ModelSerializer):
-    """Serializer for Odoo synchronization run logs."""
+    """Serializer for Odoo synchronization run logs (no error_detail)."""
 
     get_duration = serializers.SerializerMethodField()
 
@@ -56,7 +76,6 @@ class SyncLogSerializer(serializers.ModelSerializer):
             "records_updated",
             "records_skipped",
             "records_errored",
-            "error_detail",
             "triggered_by",
             "duration_seconds",
             "get_duration",
@@ -77,7 +96,17 @@ class SyncConfigSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SyncConfig
-        fields = "__all__"
+        fields = (
+            "id",
+            "sync_interval_minutes",
+            "full_sync_interval_hours",
+            "batch_size",
+            "odoo_product_domain",
+            "odoo_fields_to_sync",
+            "auto_create_local_products",
+            "conflict_resolution",
+            "updated_at",
+        )
         read_only_fields = ("id", "updated_at")
 
 

@@ -37,10 +37,10 @@
                 <a href="/profile/" class="text-gray-600 hover:text-green-600">
                     <span class="material-icons">person</span>
                 </a>
-                <a href="/logout/" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center">
+                <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center">
                     <span class="material-icons mr-2">logout</span>
                     Logout
-                </a>
+                </button></form>
             </div>
         </div>
     </nav>
