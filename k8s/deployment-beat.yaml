@@ -15,9 +15,9 @@ spec:
     spec:
       containers:
       - name: beat
-        image: ghcr.io/noman-mahmud/remake_x:latest
+        image: ghcr.io/official-noman/remake_x:latest
         imagePullPolicy: Always
-        command: ["celery", "-A", "upcycle", "beat", "-l", "info"]
+        command: ["celery", "-A", "upcycle", "beat", "-l", "info", "--schedule=/tmp/celerybeat-schedule"]
         envFrom:
         - configMapRef:
             name: remake-config

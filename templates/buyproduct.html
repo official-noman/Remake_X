@@ -55,10 +55,10 @@
                 <a href="/profile/" class="text-gray-600 hover:text-green-600">
                     <span class="material-icons">person</span>
                 </a>
-                <a href="/logout/" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center">
+                <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center">
                     <span class="material-icons mr-2">logout</span>
                     Logout
-                </a>
+                </button></form>
             </div>
         </div>
     </nav>
@@ -94,7 +94,7 @@
             {% if product.discount_percentage %}
             <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-shadow product-card relative animate-fade-in-up">
                 <div class="discount-badge">{{ product.discount_percentage }}% Off</div>
-                <img src="{{ product.image.url }}" alt="{{ product.name }}" class="w-full h-48 object-cover">
+                {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}" class="w-full h-48 object-cover">{% endif %}
                 <div class="p-4">
                     <h3 class="font-semibold text-lg mb-2">{{ product.name }} ({{ product.discount_percentage }}% off)</h3>
                     <p class="text-gray-600 mb-4">{{ product.description }}</p>

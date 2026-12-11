@@ -8,6 +8,7 @@ metadata:
     nginx.ingress.kubernetes.io/websocket-services: remake-web-svc
 spec:
   rules:
+  # TODO: replace with your real domain before applying (placeholder only).
   - host: remake.example.com
     http:
       paths:

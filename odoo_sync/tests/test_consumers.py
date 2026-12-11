@@ -21,7 +21,7 @@ User = get_user_model()
 @pytest.mark.asyncio
 async def test_unauthenticated_connection_rejected():
     """Test unauthenticated connection is rejected with code 4003."""
-    communicator = WebsocketCommunicator(application, "ws/odoo-sync/status/")
+    WebsocketCommunicator(application, "ws/odoo-sync/status/")
     
     # Since we are using standard ASGI setup, scope injection happens,
     # but we will just mock the scope for the consumer directly to avoid auth middleware complexities.

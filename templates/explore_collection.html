@@ -47,10 +47,10 @@
                 <a href="/profile/" class="text-gray-600 hover:text-green-600">
                     <span class="material-icons">person</span>
                 </a>
-                <a href="/logout/" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center">
+                <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center">
                     <span class="material-icons mr-2">logout</span>
                     Logout
-                </a>
+                </button></form>
             </div>
         </div>
     </nav>
@@ -73,7 +73,7 @@
         const notification = document.createElement('div');
         notification.className = 'fixed top-4 right-4 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg shadow-lg z-50';
         notification.innerHTML = `
-            <p>${'{{ message }}'}</p>
+            <p>${'{{ message|escapejs }}'}</p>
         `;
         document.body.appendChild(notification);
     
@@ -115,7 +115,7 @@
             <!-- Internal Products -->
             {% for product in products %}
                 <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-shadow product-card animate-fade-in-up">
-                    <img src="{{ product.image.url }}" alt="{{ product.name }}" class="w-full h-48 object-cover">
+                    {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}" class="w-full h-48 object-cover">{% endif %}
                     <div class="p-4">
                         <h3 class="font-semibold text-lg mb-2">{{ product.name }}</h3>
                         <p class="text-gray-600 mb-4">{{ product.description }}</p>
@@ -183,6 +183,18 @@
         </div>
     </div>
 
+    {% if total_pages > 1 %}
+    <nav class="container mx-auto px-4 pb-12 flex items-center justify-center space-x-4" aria-label="Pagination">
+        {% if has_previous_page %}
+        <a href="?page={{ previous_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}" class="bg-white text-green-700 px-4 py-2 rounded-lg shadow hover:bg-green-50">&larr; Previous</a>
+        {% endif %}
+        <span class="text-gray-600">Page {{ current_page }} of {{ total_pages }}</span>
+        {% if has_next_page %}
+        <a href="?page={{ next_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}" class="bg-white text-green-700 px-4 py-2 rounded-lg shadow hover:bg-green-50">Next &rarr;</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+
     <footer class="bg-gray-800 text-white py-8 mt-12">
         <div class="container mx-auto px-4 text-center">
             <div class="flex justify-center space-x-6 mb-4">
@@ -197,6 +209,13 @@
                 </a>
             </div>
             <p class="mb-4">♻️ Join the Upcycle movement. Save the planet, one product at a time.</p>
+            <p class="mb-2 space-x-4">
+                <a href="{% url 'terms' %}" class="text-gray-400 hover:text-white">Terms</a>
+                <a href="{% url 'privacy' %}" class="text-gray-400 hover:text-white">Privacy</a>
+                <a href="{% url 'refund' %}" class="text-gray-400 hover:text-white">Refunds</a>
+                <a href="{% url 'shipping' %}" class="text-gray-400 hover:text-white">Shipping</a>
+                <a href="{% url 'contact' %}" class="text-gray-400 hover:text-white">Contact</a>
+            </p>
             <p class="text-gray-400">© 2025 Upcycle. All rights reserved.</p>
         </div>
     </footer>

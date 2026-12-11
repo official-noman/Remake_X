@@ -1,52 +1,78 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Payment Successful — Remake_X</title>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
-  <style>
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:'DM Sans',sans-serif;background:#e8f5ee;min-height:100vh;display:flex;flex-direction:column}
-    header{background:#1e6641;padding:18px 32px}
-    .logo{font-family:'DM Serif Display',serif;font-size:22px;color:#fff}
-    .logo span{color:#7edc9e}
-    .page{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px}
-    .card{background:#fff;border-radius:20px;box-shadow:0 8px 40px rgba(30,102,65,.13);padding:52px 48px;max-width:480px;width:100%;text-align:center}
-    .icon-wrap{width:80px;height:80px;background:#e6f7ed;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 24px;animation:pop .5s cubic-bezier(.36,.07,.19,.97)}
-    @keyframes pop{0%{transform:scale(0)}80%{transform:scale(1.15)}100%{transform:scale(1)}}
-    h1{font-family:'DM Serif Display',serif;font-size:30px;color:#1e6641;margin-bottom:10px}
-    p{color:#5a7060;font-size:15px;line-height:1.6;margin-bottom:8px}
-    .order-box{background:#f5fbf7;border:1px solid #c8e0d0;border-radius:12px;padding:16px 20px;margin:24px 0;text-align:left}
-    .order-row{display:flex;justify-content:space-between;font-size:14px;color:#1a2e1e;padding:4px 0}
-    .order-row span:first-child{color:#5a7060}
-    .btn{display:inline-block;background:#28a745;color:#fff;padding:14px 32px;border-radius:10px;text-decoration:none;font-weight:600;font-size:15px;margin-top:8px;transition:background .2s}
-    .btn:hover{background:#218838}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order Status | Remake_X</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body { font-family: 'Montserrat', sans-serif; }</style>
 </head>
-<body>
-  <header><span class="logo">Remake<span>_X</span></span></header>
-  <div class="page">
-    <div class="card">
-      <div class="icon-wrap">
-        <svg width="38" height="38" fill="none" stroke="#28a745" stroke-width="2.5" viewBox="0 0 24 24">
-          <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
-        </svg>
-      </div>
-      <h1>Payment Successful!</h1>
-      <p>Thank you for supporting sustainable fashion.<br>Your order is confirmed.</p>
-
-      {% if order_info %}
-      <div class="order-box">
-        <div class="order-row"><span>Amount Paid</span><span><strong>{{ order_info.currency }} ${{ order_info.amount }}</strong></span></div>
-        {% if order_info.email %}
-        <div class="order-row"><span>Confirmation sent to</span><span>{{ order_info.email }}</span></div>
-        {% endif %}
-      </div>
+<body class="bg-gradient-to-br from-green-50 to-green-100 min-h-screen">
+<nav class="bg-white shadow-lg">
+  <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+    <a href="{% url 'landing' %}" class="flex items-center text-green-600 font-bold text-xl">
+      <span class="material-icons mr-2">recycling</span> RemakeX
+    </a>
+    <div class="flex items-center space-x-4">
+      <a href="{% url 'explore_collection' %}" class="text-gray-600 hover:text-green-600">Shop</a>
+      <a href="{% url 'cart' %}" class="text-gray-600 hover:text-green-600">Cart</a>
+      {% if user.is_authenticated %}
+      <a href="{% url 'orders' %}" class="text-gray-600 hover:text-green-600">My Orders</a>
+      <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">Logout</button></form>
+      {% else %}
+      <a href="{% url 'login' %}" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">Login</a>
       {% endif %}
-
-      <a href="/" class="btn">Continue Shopping</a>
     </div>
   </div>
+</nav>
+
+<main class="container mx-auto px-4 py-12">
+  <div class="max-w-lg mx-auto bg-white rounded-xl shadow-lg p-8 text-center">
+    {% if order %}
+      {% if order.status == 'PAID' %}
+      <span class="material-icons text-green-600" style="font-size:64px">check_circle</span>
+      <h1 class="text-3xl font-bold text-gray-800 mt-2 mb-2">Payment Confirmed</h1>
+      <p class="text-gray-600 mb-6">Thank you! Order #{{ order.id }} is paid and being prepared.</p>
+      {% elif order.status == 'COD_PENDING' %}
+      <span class="material-icons text-green-600" style="font-size:64px">local_shipping</span>
+      <h1 class="text-3xl font-bold text-gray-800 mt-2 mb-2">Order Placed</h1>
+      <p class="text-gray-600 mb-6">Order #{{ order.id }} is confirmed for cash on delivery. Please keep ${{ order.total }} ready.</p>
+      {% else %}
+      <span class="material-icons text-yellow-500" style="font-size:64px">hourglass_top</span>
+      <h1 class="text-3xl font-bold text-gray-800 mt-2 mb-2">Payment Being Confirmed</h1>
+      <p class="text-gray-600 mb-6">Order #{{ order.id }} is currently <strong>{{ order.get_status_display }}</strong>. Card payments are confirmed automatically by our payment provider — this can take a moment. Please do not pay again; check My Orders for the latest status.</p>
+      {% endif %}
+      <div class="bg-green-50 border border-green-200 rounded-lg p-4 text-left mb-6">
+        <div class="flex justify-between py-1"><span class="text-gray-500">Order</span><strong>#{{ order.id }}</strong></div>
+        <div class="flex justify-between py-1"><span class="text-gray-500">Status</span><strong>{{ order.get_status_display }}</strong></div>
+        <div class="flex justify-between py-1"><span class="text-gray-500">Total</span><strong>${{ order.total }}</strong></div>
+        {% for item in order.items.all %}
+        <div class="flex justify-between py-1 text-sm text-gray-600"><span>{{ item.name }} x{{ item.quantity }}</span><span>${{ item.line_total }}</span></div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <span class="material-icons text-gray-400" style="font-size:64px">receipt_long</span>
+      <h1 class="text-3xl font-bold text-gray-800 mt-2 mb-2">Order Status</h1>
+      <p class="text-gray-600 mb-6">We could not find that order for your account. Your orders and their live status are listed under My Orders.</p>
+    {% endif %}
+    <a href="{% url 'orders' %}" class="inline-block bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 font-semibold mr-2">My Orders</a>
+    <a href="{% url 'explore_collection' %}" class="inline-block border-2 border-green-600 text-green-700 px-6 py-3 rounded-lg hover:bg-green-50 font-semibold">Continue Shopping</a>
+  </div>
+</main>
+
+<footer class="bg-gray-800 text-white py-8 mt-12">
+  <div class="container mx-auto px-4 text-center">
+    <p class="mb-2 space-x-4">
+      <a href="{% url 'terms' %}" class="text-gray-400 hover:text-white">Terms</a>
+      <a href="{% url 'privacy' %}" class="text-gray-400 hover:text-white">Privacy</a>
+      <a href="{% url 'refund' %}" class="text-gray-400 hover:text-white">Refunds</a>
+      <a href="{% url 'shipping' %}" class="text-gray-400 hover:text-white">Shipping</a>
+      <a href="{% url 'contact' %}" class="text-gray-400 hover:text-white">Contact</a>
+    </p>
+    <p class="text-gray-400">Remake_X — upcycled &amp; pre-loved goods.</p>
+  </div>
+</footer>
 </body>
 </html>

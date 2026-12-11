@@ -1,0 +1,26 @@
+# Ruff config only (lenient on purpose: catch real bugs, don't churn legacy code).
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+exclude = [
+    ".git",
+    ".venv",
+    "staticfiles",
+    "media",
+    "*/migrations/*",
+]
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = [
+    "E501",  # line length handled by line-length=120, not a hard gate yet
+    "E402",  # settings/asgi do env setup before imports
+    "F401",  # unused imports in legacy modules — clean up gradually
+    "F403",  # star imports in legacy modules
+    "F405",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"upcycle/settings*.py" = ["F401", "F403", "F405"]
+"**/tests/**" = ["F401", "F811"]
+"**/tests.py" = ["F401", "F811"]

@@ -1,22 +1,21 @@
 # Remake_X — Sustainable E-Commerce & ERP Sync Platform
 
 ![Python](https://img.shields.io/badge/Python-3.11+-blue.svg?logo=python&logoColor=white)
-![Django](https://img.shields.io/badge/Django-5.1.3-092E20.svg?logo=django&logoColor=white)
+![Django](https://img.shields.io/badge/Django-5.2_LTS-092E20.svg?logo=django&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791.svg?logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-7.0-DC382D.svg?logo=redis&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED.svg?logo=docker&logoColor=white)
 ![Celery](https://img.shields.io/badge/Celery-5.4-37814A.svg?logo=celery&logoColor=white)
-![Railway](https://img.shields.io/badge/Railway-Live-0B0D0E.svg?logo=railway&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 
-**Live demo:** [remakex-production.up.railway.app](https://remakex-production.up.railway.app/)
+**Status:** production-hardening in progress (2026-12-11). The previous Railway demo URL returned 404 when checked on 2026-12-11 and is no longer claimed as live.
 **Source:** [github.com/official-noman/Remake_X](https://github.com/official-noman/Remake_X)
 
 ---
 
 ## Overview
 
-**Remake_X** is a full-stack sustainable e-commerce platform built on Django 5.1, where users buy, sell, and upcycle products instead of discarding them. The platform's core technical achievement is a production-grade **bidirectional synchronization engine with Odoo ERP** — keeping local product catalogs, pricing, and stock levels continuously aligned with a real ERP system of record via XML-RPC.
+**Remake_X** is a full-stack sustainable e-commerce platform built on Django 5.2 LTS, where users buy, sell, and upcycle products instead of discarding them. The platform's core technical achievement is a **one-way (Odoo → Django) synchronization engine with Odoo ERP** (pushing local changes back to Odoo is future work) — keeping local product catalogs, pricing, and stock levels continuously aligned with a real ERP system of record via XML-RPC.
 
 The architecture is built around an async-first design: **PostgreSQL** for relational data, **Redis** as the Celery broker and Channels layer, **Celery** for background orchestration, **Django Channels** for live WebSocket updates, and **Docker** for reproducible, multi-service deployment.
 
@@ -24,7 +23,7 @@ The architecture is built around an async-first design: **PostgreSQL** for relat
 
 ## Key Features
 
-- 🛍️ **Complete e-commerce flows** — cart, Stripe checkout, product explore/search, seller listings, designer hiring
+- 🛍️ **E-commerce flows** — cart, cash-on-delivery + Stripe checkout (webhook-confirmed), order records, product explore/search, seller listings with admin approval
 - 🔄 **Odoo ERP synchronization** — full catalog sync and incremental delta sync via XML-RPC
 - ⚡ **Real-time sync dashboard** — live progress pushed over WebSocket using Django Channels, no polling
 - ⏳ **Resilient background processing** — Celery Beat scheduling, exponential-backoff retries, chunked bulk DB writes
@@ -165,30 +164,26 @@ App is available at `http://localhost:8080` (via Nginx) or `http://localhost:800
 
 ---
 
-## Deployment (Railway)
+## Deployment
 
-Live at [remakex-production.up.railway.app](https://remakex-production.up.railway.app/).
-
-1. Provision **PostgreSQL** and **Redis** as Railway plugins.
-2. Set all variables from `.env.example` in the Railway dashboard.
-3. Railway builds from the included `Dockerfile`.
-4. `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` in `settings.py` already whitelist the Railway domain.
+See [README_DEPLOY.md](README_DEPLOY.md). The supported launch path is a single VPS running the standalone `docker-compose.prod.yml` (PostgreSQL + Redis + web/worker/beat/ws + nginx) behind HTTPS. Kubernetes manifests in `k8s/` are deferred/incomplete and are not the launch path.
 
 ---
 
 ## Testing
 
 ```bash
-docker compose exec web pytest odoo_sync/tests/ -v
+pip install -r requirements-dev.txt
+pytest odoo_sync/tests myapp/tests.py -v
 ```
 
 Coverage report:
 
 ```bash
-docker compose exec web pytest --cov=odoo_sync odoo_sync/tests/ --cov-report=term-missing
+pytest odoo_sync/tests myapp/tests.py --cov=myapp --cov=odoo_sync --cov-report=term-missing
 ```
 
-**Current coverage: 92%** across 69 tests — connector, tasks, models, API, admin, WebSocket consumers, and health checks.
+**Tests:** 95 tests pass (2026-12-11, `pytest odoo_sync/tests myapp/tests.py`) covering the Odoo connector/tasks/API/WebSocket/health plus storefront auth/cart/COD checkout/Stripe webhook. Coverage including test code itself is ~87% for `myapp`+`odoo_sync`; `myapp/views.py` alone is ~64%, so do not quote a single headline number.
 
 ---
 
@@ -243,4 +238,4 @@ Remake_X/
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+No LICENSE file is currently included in this repository.

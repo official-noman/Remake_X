@@ -15,9 +15,9 @@ spec:
     spec:
       containers:
       - name: worker
-        image: ghcr.io/noman-mahmud/remake_x:latest
+        image: ghcr.io/official-noman/remake_x:latest
         imagePullPolicy: Always
-        command: ["celery", "-A", "upcycle", "worker", "-l", "info"]
+        command: ["celery", "-A", "upcycle", "worker", "-l", "info", "--concurrency=2"]
         envFrom:
         - configMapRef:
             name: remake-config

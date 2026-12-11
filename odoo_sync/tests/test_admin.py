@@ -20,7 +20,7 @@ def test_admin_action_mark_as_synced_updates_status(admin_user):
     request = MagicMock()
     request.user = admin_user
     
-    with patch.object(OdooProductAdmin, "message_user") as mock_msg:
+    with patch.object(OdooProductAdmin, "message_user"):
         queryset = OdooProduct.objects.filter(id__in=[p.id for p in products])
         admin_obj.mark_as_synced(request, queryset)
         
@@ -51,7 +51,7 @@ def test_admin_action_create_local_products_mapping(admin_user):
             "image": "fake.jpg",
             "category": "other"
         }
-        with patch.object(OdooProductAdmin, "message_user") as mock_msg:
+        with patch.object(OdooProductAdmin, "message_user"):
             admin_obj.create_local_products(request, OdooProduct.objects.filter(id=odoo_p.id))
     
     odoo_p.refresh_from_db()

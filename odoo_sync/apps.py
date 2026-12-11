@@ -1,8 +1,13 @@
 """Django app configuration for Odoo synchronization."""
 
+import logging
+import os
+
 from django.apps import AppConfig
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
+
+logger = logging.getLogger(__name__)
 
 
 class OdooSyncConfig(AppConfig):
@@ -27,7 +32,14 @@ class OdooSyncConfig(AppConfig):
 
         if missing_settings:
             missing = ", ".join(missing_settings)
-            raise ImproperlyConfigured(
-                "Missing required Odoo configuration setting(s): "
-                f"{missing}. Define them as environment variables."
+            message = (
+                "Missing Odoo configuration setting(s): "
+                f"{missing}. Odoo sync will not run until they are set "
+                "as environment variables."
             )
+            # The storefront must be able to launch (e.g. COD-only) before
+            # an Odoo instance exists, so missing config is a warning by
+            # default. Set ODOO_SYNC_REQUIRED=True to fail fast instead.
+            if os.environ.get("ODOO_SYNC_REQUIRED", "").lower() in ("1", "true", "yes"):
+                raise ImproperlyConfigured(message)
+            logger.warning(message)

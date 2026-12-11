@@ -45,7 +45,7 @@ def test_check_odoo_connection_slow_returns_ok():
 
 @pytest.mark.django_db
 def test_health_api_endpoint_success_returns_200(api_client):
-    """Test public health endpoint returns 200 when Odoo is ok."""
+    """Test staff-only Odoo health endpoint returns 200 when Odoo is ok (api_client is admin)."""
     with patch("odoo_sync.views.check_odoo_connection") as mock_health:
         mock_health.return_value = {"status": "ok", "latency_ms": 10, "odoo_version": "16.0"}
         response = api_client.get("/api/v1/odoo-sync/health/")
@@ -61,3 +61,26 @@ def test_health_api_endpoint_down_returns_503(api_client):
         response = api_client.get("/api/v1/odoo-sync/health/")
         
     assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+
+
+@pytest.mark.django_db
+def test_healthz_ok_unauthenticated():
+    """Liveness probe needs no auth and touches no dependencies."""
+    from rest_framework.test import APIClient
+
+    response = APIClient().get("/api/v1/odoo-sync/healthz/")
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data == {"status": "ok"}
+
+
+@pytest.mark.django_db
+def test_readyz_ok_unauthenticated():
+    """Readiness probe needs no auth; DB + cache checks pass in tests."""
+    from rest_framework.test import APIClient
+
+    response = APIClient().get("/api/v1/odoo-sync/readyz/")
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data["status"] == "ok"
+    assert response.data["checks"] == {"database": "ok", "cache": "ok"}

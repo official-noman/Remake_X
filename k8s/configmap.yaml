@@ -5,6 +5,7 @@ metadata:
   namespace: remake-x
 data:
   DJANGO_SETTINGS_MODULE: "upcycle.settings"
-  ALLOWED_HOSTS: "*"
+  ALLOWED_HOSTS: "remake.example.com"  # TODO: real domain; never "*" in prod
   DEBUG: "False"
   CELERY_BROKER_URL: "redis://redis-master:6379/0"
+  REDIS_URL: "redis://redis-master:6379/0"

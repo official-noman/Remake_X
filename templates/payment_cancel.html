@@ -35,8 +35,8 @@
       <h1>Payment Cancelled</h1>
       <p>No worries — your cart has been saved.<br>Come back whenever you're ready.</p>
       <div>
-        <a href="/cart/" class="btn btn-primary">Return to Cart</a>
-        <a href="/explore/" class="btn btn-outline">Keep Browsing</a>
+        <a href="{% url 'cart' %}" class="btn btn-primary">Return to Cart</a>
+        <a href="{% url 'explore_collection' %}" class="btn btn-outline">Keep Browsing</a>
       </div>
     </div>
   </div>

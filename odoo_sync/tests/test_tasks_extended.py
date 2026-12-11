@@ -56,7 +56,7 @@ def test_process_batch_odoo_wins_updates_local_product():
     config = baker.make(SyncConfig, conflict_resolution=SyncConfig.ConflictResolution.ODOO_WINS)
     # last sync state: price 10.00
     local_p = baker.make("myapp.Product", price=Decimal("15.00"), quantity=5) # local changed to 15.00
-    odoo_p = baker.make(OdooProduct, odoo_id=1, local_product=local_p, odoo_price=Decimal("10.00"), odoo_qty_available=5.0)
+    baker.make(OdooProduct, odoo_id=1, local_product=local_p, odoo_price=Decimal("10.00"), odoo_qty_available=5.0)
     
     # Odoo changed to 20.00
     record = [{"id": 1, "name": "New Name", "list_price": 20.0, "qty_available": 15.0, "active": True}]
@@ -147,7 +147,7 @@ def test_process_batch_skips_creation_if_auto_create_false():
 @override_settings(CELERY_TASK_ALWAYS_EAGER=True)
 def test_sync_by_ids_success_path():
     """Test sync_odoo_products_by_ids fetches specific records successfully."""
-    log = baker.make(SyncLog)
+    baker.make(SyncLog)
     with patch("odoo_sync.tasks.get_connector") as mock_conn:
         mock_conn.return_value.search_read.return_value = [
             {"id": 10, "name": "P1", "list_price": 5.0, "qty_available": 2, "active": True}
