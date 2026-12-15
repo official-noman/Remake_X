@@ -25,6 +25,7 @@ from odoo_sync.serializers import (
     TriggerSyncSerializer,
 )
 from odoo_sync.tasks import sync_odoo_products_delta, sync_odoo_products_full
+from odoo_sync import demo
 from odoo_sync.health import check_odoo_connection
 
 logger = structlog.get_logger(__name__)
@@ -122,6 +123,20 @@ class SyncTriggerViewSet(viewsets.GenericViewSet):
 
         sync_type = serializer.validated_data["sync_type"]
 
+        if demo.is_demo():
+            demo_log = demo.simulate_sync(
+                sync_type,
+                serializer.validated_data.get("triggered_by") or _request_username(request),
+            )
+            return Response(
+                {
+                    "status": "queued",
+                    "sync_log_id": str(demo_log.id),
+                    "task_id": demo.demo_task_id(),
+                },
+                status=status.HTTP_202_ACCEPTED,
+            )
+
         health = check_odoo_connection()
         if health["status"] == "down":
             return Response(
@@ -207,6 +222,6 @@ def _apply_local_values_to_odoo_product(odoo_product: OdooProduct) -> None:
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def odoo_health_view(request: Request) -> Response:
-    health_data = check_odoo_connection()
+    health_data = demo.demo_health() if demo.is_demo() else check_odoo_connection()
     status_code = status.HTTP_200_OK if health_data["status"] == "ok" else status.HTTP_503_SERVICE_UNAVAILABLE
     return Response(health_data, status=status_code)

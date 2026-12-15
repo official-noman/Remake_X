@@ -44,6 +44,11 @@
                     <span class="material-icons mr-2">shopping_cart</span>
                     Your Cart
                 </a>
+                {% if user.is_staff %}
+                <a href="/admin/odoo-sync/dashboard/" class="text-purple-700 hover:text-purple-900 flex items-center font-semibold">
+                    <span class="material-icons mr-1">sync</span>Odoo Sync
+                </a>
+                {% endif %}
                 <a href="/profile/" class="text-gray-600 hover:text-green-600">
                     <span class="material-icons">person</span>
                 </a>
@@ -102,7 +107,7 @@
                     name="q"
                     placeholder="Search for products..."
                     class="w-full ml-2 outline-none bg-transparent"
-                    value="{{ request.GET.q }}"  <!-- Preserve the search query in the input -->
+                    value="{{ request.GET.q }}"
                 >
                 <button type="submit" class="ml-2 text-green-600 hover:text-green-700">
                     <span class="material-icons">search</span>
@@ -115,12 +120,20 @@
             <!-- Internal Products -->
             {% for product in products %}
                 <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-shadow product-card animate-fade-in-up">
-                    <img src="{{ product.image.url }}" alt="{{ product.name }}" class="w-full h-48 object-cover">
+                    <div class="relative">
+                        {% if product.discount_percentage %}
+                        <span class="absolute top-3 left-3 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow">{{ product.discount_percentage }}% OFF</span>
+                        {% endif %}
+                        <img src="{{ product.image.url }}" alt="{{ product.name }}" class="w-full h-48 object-cover">
+                    </div>
                     <div class="p-4">
                         <h3 class="font-semibold text-lg mb-2">{{ product.name }}</h3>
                         <p class="text-gray-600 mb-4">{{ product.description }}</p>
                         <div class="flex items-center justify-between">
-                            <span class="text-green-600 font-bold">${{ product.price }}</span>
+                            <div>
+                                {% if product.discount_percentage %}<span class="text-gray-400 line-through text-sm block">${{ product.price }}</span>{% endif %}
+                                <span class="text-green-600 font-bold">${{ product.discounted_price|floatformat:2 }}</span>
+                            </div>
                             <div class="flex items-center space-x-2">
                                 <form method="post" action="{% url 'add_to_cart' product.id %}">
                                     {% csrf_token %}
@@ -146,21 +159,26 @@
             <!-- Odoo Sync Products -->
             {% for product in odoo_products %}
                 <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-shadow product-card animate-fade-in-up">
-                    <img src="{% static 'products/img_1604.jpg' %}" alt="{{ product.odoo_name }}" class="w-full h-48 object-cover">
+                    <div class="relative">
+                        <span class="absolute top-3 left-3 bg-purple-700 text-white text-xs font-semibold px-2 py-1 rounded-full flex items-center shadow">
+                            <span class="material-icons" style="font-size:14px">sync</span>&nbsp;Synced from Odoo
+                        </span>
+                        <img src="{{ product.image_url }}" alt="{{ product.odoo_name }}" class="w-full h-48 object-cover">
+                    </div>
                     <div class="p-4">
                         <h3 class="font-semibold text-lg mb-2">{{ product.odoo_name }}</h3>
-                        <p class="text-gray-600 mb-4">{{ product.odoo_categ_name|default:"Upcycled Product" }}</p>
+                        <p class="text-gray-600 mb-4">{{ product.odoo_categ_name|default:"Upcycled Product" }} · SKU {{ product.odoo_sku }} · Stock {{ product.odoo_qty_available|floatformat:0 }}</p>
                         <div class="flex items-center justify-between">
                             <span class="text-green-600 font-bold">${{ product.odoo_price }}</span>
                             <div class="flex items-center space-x-2">
-                                <form method="post" action="{% url 'add_to_cart' 'odoo_'|add:product.id|stringformat:'s' %}">
+                                <form method="post" action="{% url 'add_to_cart' product.cart_key %}">
                                     {% csrf_token %}
                                     <button type="submit" class="bg-green-100 text-green-600 px-4 py-2 rounded-lg hover:bg-green-200 hover:scale-105 transition-all">
                                         <span class="material-icons mr-2">shopping_cart</span>
                                         Add to Cart
                                     </button>
                                 </form>
-                                <form method="post" action="{% url 'add_to_cart' 'odoo_'|add:product.id|stringformat:'s' %}">
+                                <form method="post" action="{% url 'add_to_cart' product.cart_key %}">
                                     {% csrf_token %}
                                     <input type="hidden" name="next" value="{% url 'cart' %}">
                                     <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 hover:scale-105 transition-all">

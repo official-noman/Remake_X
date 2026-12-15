@@ -56,6 +56,19 @@ class OdooProduct(models.Model):
     def __str__(self) -> str:
         return f"{self.odoo_name} ({self.odoo_id})"
 
+    @property
+    def cart_key(self) -> str:
+        """Session-cart key used by the storefront for Odoo products."""
+        return f"odoo_{self.id}"
+
+    @property
+    def image_url(self) -> str:
+        """Static image for the storefront (raw_data["image"]), with a fallback."""
+        from django.templatetags.static import static
+
+        image = self.raw_data.get("image") if isinstance(self.raw_data, dict) else None
+        return static(image or "products/img_1604.jpg")
+
 
 class SyncLog(models.Model):
     """Tracks each Odoo synchronization run."""

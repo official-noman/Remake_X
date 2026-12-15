@@ -15,6 +15,35 @@ nginx are optional, so it fits a free or trial plan.
 
 ---
 
+## Demo mode (`DEMO_MODE=True`, enabled in `render.yaml`)
+
+Every start runs `python manage.py seed_demo`, which:
+- **Creates a demo login:** `demo@remakex.com` / `demo1234`. The login page
+  shows these details and a "Fill demo login" button. The account is staff,
+  so it can open the Odoo dashboard.
+- **Adds 6 marketplace products** with photos and discounts: denim backpack,
+  console table, glass vase, knit throw, dining set and watch.
+- **Adds 8 Odoo products:** 6 synced (shown in the shop with a "Synced from
+  Odoo" badge), 1 conflict and 1 error.
+- **Adds Odoo sync history:** full, delta, manual, partial and webhook runs.
+
+**Simulated parts:**
+- **Checkout:** without Stripe keys, checkout shows a "Demo Payment" button
+  that completes the order without charging anything.
+- **Odoo:** without `ODOO_URL`, the dashboard's "Trigger Sync" buttons and
+  the health check simulate a working Odoo.
+
+**Where the Odoo features are visible:**
+- **Home page:** an integration strip with stats.
+- **Product cards:** a "Synced from Odoo" badge.
+- **Cart:** an "Odoo" tag on Odoo items.
+- **Nav bar:** an "Odoo Sync" link to `/admin/odoo-sync/dashboard/`.
+
+Anyone who sees the demo login can use it, including the admin pages. To
+change the credentials, set `DEMO_USER_EMAIL` and `DEMO_USER_PASSWORD`.
+
+---
+
 ## Deploy to Render (free, SQLite)
 
 1. Open <https://render.com/deploy?repo=https://github.com/official-noman/Remake_X>

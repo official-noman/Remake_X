@@ -93,6 +93,7 @@ TEMPLATES =[
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'myapp.context_processors.demo',
             ],
         },
     },
@@ -154,6 +155,13 @@ LOGOUT_REDIRECT_URL = '/'
 # ── 8. STRIPE & API KEYS ─────────────────────────────────────────────────────
 STRIPE_PUBLIC_KEY = env('STRIPE_PUBLIC_KEY', default='')
 STRIPE_SECRET_KEY = env('STRIPE_SECRET_KEY', default='')
+
+# ── DEMO MODE ───────────────────────────────────────────────────────────────
+# Seeds a demo catalog + Odoo sync history on startup, shows demo login
+# details on the login page, and simulates Stripe/Odoo when they aren't set up.
+DEMO_MODE = env.bool('DEMO_MODE', default=False)
+DEMO_USER_EMAIL = env('DEMO_USER_EMAIL', default='demo@remakex.com')
+DEMO_USER_PASSWORD = env('DEMO_USER_PASSWORD', default='demo1234')
 
 # AI chat (Groq) - temporarily stopped. Set CHAT_ENABLED=True to turn it back on.
 CHAT_ENABLED = env.bool('CHAT_ENABLED', default=False)

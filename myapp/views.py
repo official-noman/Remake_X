@@ -1,13 +1,14 @@
 import os
 import json
 import tempfile
+from decimal import Decimal
 
 import requests
 import replicate
 import stripe
 from django.conf import settings
 from .models import Product, Profile
-from odoo_sync.models import OdooProduct
+from odoo_sync.models import OdooProduct, SyncLog
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
@@ -52,7 +53,17 @@ SYSTEM_PROMPT = "You are a helpful, concise, and friendly AI assistant."
 @login_required
 def home_view(request):
     products = OdooProduct.objects.filter(sync_status="SYNCED", odoo_active=True)[:12]
-    return render(request, "home.html", {"odoo_products": products})
+    local_products = Product.objects.filter(is_available=True).order_by("-discount_percentage")[:6]
+    last_sync = SyncLog.objects.order_by("-started_at").first()
+    return render(request, "home.html", {
+        "odoo_products": products,
+        "local_products": local_products,
+        "odoo_stats": {
+            "synced": OdooProduct.objects.filter(sync_status="SYNCED").count(),
+            "total": OdooProduct.objects.count(),
+            "last_sync": last_sync,
+        },
+    })
 
 
 def register_view(request):
@@ -152,7 +163,7 @@ def cart_view(request):
             price = product.odoo_price
             name = product.odoo_name
             desc = product.odoo_categ_name or "Upcycled Product"
-            image_url = None 
+            image_url = product.image_url
             is_odoo = True
         else:
             product = get_object_or_404(Product, id=item_id)
@@ -370,9 +381,6 @@ def checkout_view(request):
         messages.warning(request, "Your cart is empty.")
         return redirect('explore_collection')
 
-    # Stripe Secret Key Set করা হলো
-    stripe.api_key = settings.STRIPE_SECRET_KEY
-
     line_items, display_items, total = [], [], 0
 
     for item_id, quantity in cart.items():
@@ -410,6 +418,17 @@ def checkout_view(request):
             'quantity': quantity,
         })
 
+    # Demo mode / no Stripe keys: show the real checkout page with a simulated payment
+    if not settings.STRIPE_SECRET_KEY:
+        return render(request, 'checkout.html', {
+            'display_items': display_items,
+            'total': total,
+            'demo_checkout': True,
+        })
+
+    # Stripe Secret Key Set করা হলো
+    stripe.api_key = settings.STRIPE_SECRET_KEY
+
     try:
         session = stripe.checkout.Session.create(
             payment_method_types=['card'],
@@ -440,7 +459,23 @@ def payment_success(request):
     # Stripe Secret Key Set করা হলো
     stripe.api_key = settings.STRIPE_SECRET_KEY
 
-    if session_id:
+    if request.GET.get('demo') and not settings.STRIPE_SECRET_KEY:
+        cart = request.session.get('cart', {})
+        amount = Decimal('0')
+        for item_id, quantity in cart.items():
+            if item_id.startswith('odoo_'):
+                odoo_product = OdooProduct.objects.filter(id=item_id.replace('odoo_', '')).first()
+                price = odoo_product.odoo_price if odoo_product else Decimal('0')
+            else:
+                local_product = Product.objects.filter(id=item_id).first()
+                price = local_product.discounted_price() if local_product else Decimal('0')
+            amount += price * quantity
+        order_info = {
+            'amount': f'{amount:.2f}',
+            'currency': 'USD',
+            'email': request.user.email if request.user.is_authenticated else '',
+        }
+    elif session_id:
         try:
             session    = stripe.checkout.Session.retrieve(session_id)
             order_info = {

@@ -16,6 +16,9 @@ services:
         generateValue: true
       - key: DEBUG
         value: "False"
+      # Demo catalog + demo login (demo@remakex.com / demo1234) + simulated Odoo/Stripe
+      - key: DEMO_MODE
+        value: "True"
       # Postgres (disabled for now - using SQLite). To enable, uncomment
       # and paste a connection string, e.g. from a free Neon database.
       # - key: DATABASE_URL

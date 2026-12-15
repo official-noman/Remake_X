@@ -6,7 +6,7 @@
   <title>Checkout — Remake_X</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
-  <script src="https://js.stripe.com/v3/"></script>
+  {% if not demo_checkout %}<script src="https://js.stripe.com/v3/"></script>{% endif %}
   <style>
     :root {
       --green:        #1e6641;
@@ -262,8 +262,8 @@
           </div>
           {% endif %}
         </div>
-        <div class="unit-price">${{ item.display_price }} each</div>
-        <div class="item-price">${{ item.total }}</div>
+        <div class="unit-price">${{ item.display_price|floatformat:2 }} each</div>
+        <div class="item-price">${{ item.total|floatformat:2 }}</div>
       </div>
       {% endfor %}
     </div>
@@ -272,7 +272,7 @@
     <div class="totals">
       <div class="totals-row">
         <span>Subtotal</span>
-        <span>${{ total }}</span>
+        <span>${{ total|floatformat:2 }}</span>
       </div>
       <div class="totals-row">
         <span>Shipping</span>
@@ -280,28 +280,38 @@
       </div>
       <div class="totals-row grand">
         <span>Total</span>
-        <span>${{ total }}</span>
+        <span>${{ total|floatformat:2 }}</span>
       </div>
     </div>
 
     <!-- Pay button -->
     <div class="pay-section">
+      {% if demo_checkout %}
+      <a class="pay-btn" href="{% url 'payment_success' %}?demo=1" style="text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
+        </svg>
+        Pay ${{ total|floatformat:2 }} (Demo Payment)
+      </a>
+      {% else %}
       <button class="pay-btn" id="pay-btn">
         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
         </svg>
         Pay Securely with Stripe
       </button>
+      {% endif %}
       <p class="secure-note">
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>
         </svg>
-        256-bit SSL encryption · Powered by Stripe
+        {% if demo_checkout %}Demo mode · no real card is charged{% else %}256-bit SSL encryption · Powered by Stripe{% endif %}
       </p>
     </div>
   </div>
 </div>
 
+{% if not demo_checkout %}
 <script>
   const stripe  = Stripe("{{ stripe_public_key }}");
   const btn     = document.getElementById('pay-btn');
@@ -317,5 +327,6 @@
     }
   });
 </script>
+{% endif %}
 </body>
 </html>

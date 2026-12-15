@@ -45,6 +45,27 @@
                 {% endfor %}
             {% endif %}
 
+            {% if DEMO_MODE %}
+            <div class="bg-purple-50 border border-purple-300 text-purple-900 px-4 py-3 rounded-lg mb-6 text-sm">
+                <div class="font-bold mb-1">🎯 Demo account</div>
+                <div>Email: <code class="font-semibold">{{ DEMO_USER_EMAIL }}</code></div>
+                <div>Password: <code class="font-semibold">{{ DEMO_USER_PASSWORD }}</code></div>
+                <button type="button" id="demo-fill" class="mt-2 bg-purple-700 text-white px-3 py-1 rounded hover:bg-purple-800">Fill demo login</button>
+            </div>
+            <script>
+              document.addEventListener('DOMContentLoaded', function () {
+                var b = document.getElementById('demo-fill');
+                if (!b) return;
+                b.addEventListener('click', function () {
+                  var u = document.querySelector('input[name="username"]');
+                  var p = document.querySelector('input[name="password"]');
+                  if (u) u.value = "{{ DEMO_USER_EMAIL|escapejs }}";
+                  if (p) p.value = "{{ DEMO_USER_PASSWORD|escapejs }}";
+                });
+              });
+            </script>
+            {% endif %}
+
             <!-- Login Form -->
             <form method="post" class="space-y-6">
                 {% csrf_token %}

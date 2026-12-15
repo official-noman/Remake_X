@@ -8,6 +8,11 @@ mkdir -p "${MEDIA_ROOT:-/app/media}" 2>/dev/null || true
 echo "Applying database migrations..."
 python manage.py migrate --no-input
 
+# Demo catalog, demo login and Odoo sync history (idempotent)
+case "$DEMO_MODE" in
+  [Tt]rue|1|yes) python manage.py seed_demo ;;
+esac
+
 # Optional one-time superuser creation (login is by email).
 # Django reads DJANGO_SUPERUSER_EMAIL / _USERNAME / _PASSWORD from the env.
 if [ -n "$DJANGO_SUPERUSER_EMAIL" ] && [ -n "$DJANGO_SUPERUSER_PASSWORD" ]; then

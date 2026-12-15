@@ -34,6 +34,17 @@
                 <span class="text-xl font-bold text-gray-800">RemakeX</span>
             </div>
             <div class="flex items-center space-x-4">
+                <a href="/explore_collection/" class="text-gray-600 hover:text-green-600 flex items-center">
+                    <span class="material-icons mr-1">storefront</span>Explore
+                </a>
+                <a href="/cart/" class="text-gray-600 hover:text-green-600 flex items-center">
+                    <span class="material-icons mr-1">shopping_cart</span>Cart{% if request.session.cart %} ({{ request.session.cart|length }}){% endif %}
+                </a>
+                {% if user.is_staff %}
+                <a href="/admin/odoo-sync/dashboard/" class="text-purple-700 hover:text-purple-900 flex items-center font-semibold">
+                    <span class="material-icons mr-1">sync</span>Odoo Sync
+                </a>
+                {% endif %}
                 <a href="/profile/" class="text-gray-600 hover:text-green-600">
                     <span class="material-icons">person</span>
                 </a>
@@ -69,19 +80,99 @@
         </div>
     </div>
 
-    <!-- Featured Products Section -->
+    {% if messages %}
+    <div class="container mx-auto px-4 pt-6">
+        {% for message in messages %}
+        <div class="bg-green-100 text-green-800 px-4 py-3 rounded-lg mb-2 flex items-center">
+            <span class="material-icons mr-2">check_circle</span>{{ message }}
+            <a href="/cart/" class="ml-auto font-semibold underline">View cart</a>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Odoo ERP Integration Strip -->
+    <div class="container mx-auto px-4 pt-10">
+        <div class="bg-gradient-to-r from-purple-700 to-indigo-700 text-white rounded-2xl shadow-lg p-6 flex flex-col md:flex-row md:items-center gap-6">
+            <div class="flex items-center">
+                <span class="material-icons text-5xl mr-4">hub</span>
+                <div>
+                    <h3 class="text-xl font-bold">Live Odoo ERP Integration</h3>
+                    <p class="text-purple-100 text-sm">Products, prices and stock sync automatically from Odoo every 30 minutes, plus instant webhook updates.</p>
+                </div>
+            </div>
+            <div class="flex gap-6 md:ml-auto text-center">
+                <div><div class="text-3xl font-extrabold">{{ odoo_stats.synced }}</div><div class="text-xs uppercase text-purple-200">Products synced</div></div>
+                <div><div class="text-3xl font-extrabold">{{ odoo_stats.total }}</div><div class="text-xs uppercase text-purple-200">In Odoo catalog</div></div>
+                <div><div class="text-lg font-bold mt-1">{% if odoo_stats.last_sync %}{{ odoo_stats.last_sync.started_at|timesince }} ago{% else %}—{% endif %}</div><div class="text-xs uppercase text-purple-200">Last sync</div></div>
+            </div>
+            {% if user.is_staff %}
+            <a href="/admin/odoo-sync/dashboard/" class="bg-white text-purple-700 font-semibold px-5 py-3 rounded-lg hover:bg-purple-50 flex items-center justify-center whitespace-nowrap">
+                <span class="material-icons mr-2">dashboard</span>Open Sync Dashboard
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Marketplace Products (from sellers) -->
+    {% if local_products %}
+    <div class="container mx-auto px-4 pt-12">
+        <h2 class="text-3xl font-bold text-gray-800 mb-2 text-center animate-fade-in-up">Today's Upcycled Deals</h2>
+        <p class="text-gray-500 text-center mb-8">Listed by makers on the RemakeX marketplace</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {% for product in local_products %}
+            <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-shadow animate-fade-in-up relative">
+                {% if product.discount_percentage %}
+                <span class="absolute top-3 left-3 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow">{{ product.discount_percentage }}% OFF</span>
+                {% endif %}
+                <img src="{{ product.image.url }}" alt="{{ product.name }}" class="w-full h-48 object-cover">
+                <div class="p-4">
+                    <h3 class="font-semibold text-lg mb-1">{{ product.name }}</h3>
+                    <p class="text-gray-500 text-sm mb-3">{{ product.description|truncatechars:80 }}</p>
+                    <div class="flex items-center justify-between">
+                        <div>
+                            {% if product.discount_percentage %}<span class="text-gray-400 line-through text-sm">${{ product.price }}</span>{% endif %}
+                            <span class="text-green-600 font-bold text-lg">${{ product.discounted_price|floatformat:2 }}</span>
+                        </div>
+                        <form method="post" action="{% url 'add_to_cart' product.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center">
+                                <span class="material-icons mr-1">add_shopping_cart</span>Add to Cart
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Featured Products Section (synced from Odoo) -->
     <div class="container mx-auto px-4 py-12">
-        <h2 class="text-3xl font-bold text-gray-800 mb-8 text-center animate-fade-in-up">Featured Products</h2>
+        <h2 class="text-3xl font-bold text-gray-800 mb-2 text-center animate-fade-in-up">Featured Products</h2>
+        <p class="text-gray-500 text-center mb-8">Pulled live from the Odoo ERP inventory</p>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             {% for product in odoo_products %}
-            <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-shadow animate-fade-in-up">
-                <img src="{% static 'products/img_1604.jpg' %}" alt="{{ product.odoo_name }}" class="w-full h-48 object-cover">
+            <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-shadow animate-fade-in-up relative">
+                <span class="absolute top-3 left-3 bg-purple-700 text-white text-xs font-semibold px-2 py-1 rounded-full flex items-center shadow">
+                    <span class="material-icons" style="font-size:14px">sync</span>&nbsp;Synced from Odoo
+                </span>
+                <img src="{{ product.image_url }}" alt="{{ product.odoo_name }}" class="w-full h-48 object-cover">
                 <div class="p-4">
-                    <h3 class="font-semibold text-lg mb-2">{{ product.odoo_name }}</h3>
-                    <p class="text-gray-600 mb-4">{{ product.odoo_categ_name|default:"Upcycled Product" }}</p>
+                    <h3 class="font-semibold text-lg mb-1">{{ product.odoo_name }}</h3>
+                    <p class="text-gray-500 text-sm mb-3">{{ product.odoo_categ_name|default:"Upcycled Product" }} · SKU {{ product.odoo_sku }}</p>
                     <div class="flex items-center justify-between">
-                        <span class="text-green-600 font-bold">${{ product.odoo_price }}</span>
-                        <span class="text-sm text-gray-500">Stock: {{ product.odoo_qty_available|floatformat:0 }}</span>
+                        <div>
+                            <span class="text-green-600 font-bold text-lg">${{ product.odoo_price }}</span>
+                            <span class="block text-xs text-gray-500">Stock: {{ product.odoo_qty_available|floatformat:0 }}</span>
+                        </div>
+                        <form method="post" action="{% url 'add_to_cart' product.cart_key %}">
+                            {% csrf_token %}
+                            <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center">
+                                <span class="material-icons mr-1">add_shopping_cart</span>Add to Cart
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>
