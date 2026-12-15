@@ -16,6 +16,10 @@ services:
         generateValue: true
       - key: DEBUG
         value: "False"
+      # Postgres (disabled for now - using SQLite). To enable, uncomment
+      # and paste a connection string, e.g. from a free Neon database.
+      # - key: DATABASE_URL
+      #   sync: false
       - key: DJANGO_SUPERUSER_EMAIL
         sync: false
       - key: DJANGO_SUPERUSER_PASSWORD
