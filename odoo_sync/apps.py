@@ -2,7 +2,9 @@
 
 from django.apps import AppConfig
 from django.conf import settings
-from django.core.exceptions import ImproperlyConfigured
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class OdooSyncConfig(AppConfig):
@@ -12,7 +14,10 @@ class OdooSyncConfig(AppConfig):
     name = "odoo_sync"
 
     def ready(self) -> None:
-        """Validate required Odoo settings when Django starts."""
+        """Warn (instead of crashing) when Odoo settings are missing.
+
+        The rest of the site works without Odoo; only sync features need it.
+        """
         required_settings = (
             "ODOO_URL",
             "ODOO_DB",
@@ -27,7 +32,8 @@ class OdooSyncConfig(AppConfig):
 
         if missing_settings:
             missing = ", ".join(missing_settings)
-            raise ImproperlyConfigured(
-                "Missing required Odoo configuration setting(s): "
-                f"{missing}. Define them as environment variables."
+            logger.warning(
+                "Odoo sync disabled - missing setting(s): %s. "
+                "Define them as environment variables to enable syncing.",
+                missing,
             )

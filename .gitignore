@@ -1,6 +1,11 @@
 .env
 db.sqlite3
 __pycache__/
+*.pyc
 media/
-static/
+staticfiles/
 venv/
+.venv/
+.coverage
+coverage.xml
+celerybeat-schedule*

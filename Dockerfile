@@ -1,46 +1,45 @@
 # Stage 1: Builder
-FROM python:3.11-slim as builder
+FROM python:3.11-slim AS builder
 
-# Install build dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /install
-
-# Copy requirements and install them into /install
 COPY requirements.txt .
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 # Stage 2: Runtime
 FROM python:3.11-slim
 
-# Install runtime dependencies for psycopg2 (libpq)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
     && rm -rf /var/lib/apt/lists/*
 
-# Create non-root user appuser
 RUN useradd -m -u 1000 appuser
 
-# Copy installed packages from builder
 COPY --from=builder /install /usr/local
 
-# Set working directory and environment variables
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONPATH=/app
+    PYTHONPATH=/app \
+    PORT=8000
 
-# Copy project files and set ownership
 COPY --chown=appuser:appuser . /app/
+
+# Collect static files at build time (served by WhiteNoise).
+# A throwaway key is used only for this step.
+RUN SECRET_KEY=build-only-collectstatic DEBUG=False \
+    python manage.py collectstatic --no-input \
+    && mkdir -p /app/media && chown -R appuser:appuser /app/staticfiles /app/media
+
+RUN chmod +x /app/start.sh
 
 USER appuser
 
-# Healthcheck
-HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-    CMD python manage.py check --deploy || exit 1
+EXPOSE 8000
 
-# Default command for web service
-CMD ["gunicorn", "upcycle.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "4", "--timeout", "120"]
+# Single ASGI process: serves HTTP + WebSockets on $PORT
+CMD ["/app/start.sh"]

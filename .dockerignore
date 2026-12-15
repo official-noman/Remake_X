@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.venv
+venv
+__pycache__
+*.pyc
+db.sqlite3
+media
+staticfiles
+.coverage
+coverage.xml
+celerybeat-schedule*
+k8s
+nginx

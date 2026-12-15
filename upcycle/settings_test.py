@@ -32,3 +32,8 @@ ODOO_PASSWORD = "mock_password"
 import logging  # noqa: E402
 
 logging.disable(logging.CRITICAL)
+
+# ── Tests run over plain HTTP: disable production HTTPS enforcement ──────────
+SECURE_SSL_REDIRECT = False
+SESSION_COOKIE_SECURE = False
+CSRF_COOKIE_SECURE = False

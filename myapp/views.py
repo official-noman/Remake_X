@@ -264,6 +264,8 @@ def chat_page(request):
     request.session.setdefault("chat_history",[])
     return render(request, "chat/chat.html", {
         "chat_history": request.session["chat_history"],
+        "chat_enabled": settings.CHAT_ENABLED,
+        "chat_disabled_message": settings.CHAT_DISABLED_MESSAGE,
     })
 
 
@@ -274,6 +276,12 @@ def chat_send(request):
     Returns: { "reply": "...", "status": "success" }
           or { "error": "...", "code": "..." }
     """
+    if not settings.CHAT_ENABLED:
+        return JsonResponse(
+            {"error": settings.CHAT_DISABLED_MESSAGE, "code": "chat_disabled"},
+            status=503,
+        )
+
     ip            = request.META.get("REMOTE_ADDR", "unknown")
     key           = f"chat_rate_limit_{ip}"
     request_count = cache.get(key, 0)
