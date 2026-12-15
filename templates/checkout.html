@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
   {% if not demo_checkout %}<script src="https://js.stripe.com/v3/"></script>{% endif %}
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
   <style>
     :root {
       --green:        #1e6641;
@@ -214,6 +215,14 @@
       .unit-price { display: none; }
       h1 { font-size: 26px; }
     }
+      /* Site-wide brand logo (matches the main nav) */
+    header{background:#fff !important;box-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1)}
+    header a{color:#4b5563}
+    header a:hover{color:#16a34a}
+    .logo{display:flex;align-items:center;gap:8px;text-decoration:none;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif !important;font-size:20px !important;font-weight:700;color:#1f2937 !important;letter-spacing:0 !important}
+    .logo:hover{color:#1f2937 !important}
+    .logo .material-icons{color:#16a34a;font-size:30px}
+
   </style>
 </head>
 <body>
@@ -225,7 +234,7 @@
     </svg>
     Back to Cart
   </a>
-  <span class="logo">Remake<span>_X</span></span>
+  <a href="/home/" class="logo"><span class="material-icons">recycling</span>RemakeX</a>
   <span style="width:80px"></span>
 </header>
 
