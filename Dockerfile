@@ -33,9 +33,12 @@ COPY --chown=appuser:appuser . /app/
 # A throwaway key is used only for this step.
 RUN SECRET_KEY=build-only-collectstatic DEBUG=False \
     python manage.py collectstatic --no-input \
-    && mkdir -p /app/media && chown -R appuser:appuser /app/staticfiles /app/media
+    && mkdir -p /app/media \
+    && chown -R appuser:appuser /app/staticfiles /app/media
 
-RUN chmod +x /app/start.sh
+# appuser must own /app itself so SQLite can create db.sqlite3 (and its
+# journal files) there; COPY --chown doesn't change the /app dir's owner.
+RUN chown appuser:appuser /app && chmod +x /app/start.sh
 
 USER appuser
 
