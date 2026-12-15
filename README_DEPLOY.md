@@ -15,28 +15,31 @@ nginx are optional, so it fits a free or trial plan.
 
 ---
 
-## Deploy to Render (free) + Neon (free Postgres)
+## Deploy to Render (free, SQLite)
 
-1. **Create the database:** sign up at <https://neon.com> and create a project.
-   Copy its connection string (`postgresql://...?sslmode=require`).
-2. **Create the web service:** open
-   <https://render.com/deploy?repo=https://github.com/official-noman/Remake_X>
+1. Open <https://render.com/deploy?repo=https://github.com/official-noman/Remake_X>
    and sign in with GitHub. Render reads `render.yaml` and sets up a free
    Docker web service. `SECRET_KEY` is generated for you.
-3. **Fill in the variables Render asks for:**
-   - `DATABASE_URL`: the Neon connection string
-   - `DJANGO_SUPERUSER_EMAIL` / `DJANGO_SUPERUSER_PASSWORD`: your admin login (optional)
-   - Stripe keys: optional, leave empty if you don't use checkout
-4. Click **Apply**. The first build takes about 5–10 minutes. The site
-   appears at `https://remake-x.onrender.com` (or similar).
+2. Fill in the optional variables Render asks for:
+   - `DJANGO_SUPERUSER_EMAIL` / `DJANGO_SUPERUSER_PASSWORD`: your admin login.
+     It is recreated on every start, so it survives data resets.
+   - Stripe keys: leave empty if you don't use checkout.
+3. Click **Apply**. The first build takes about 5–10 minutes.
 
-The Render domain is trusted automatically through `RENDER_EXTERNAL_HOSTNAME`.
+The app uses **SQLite** stored inside the container, so no database service
+is needed. The Render domain is trusted automatically through
+`RENDER_EXTERNAL_HOSTNAME`.
 
 **Free-tier limits:**
+- **All data resets** (user accounts, products, uploaded images) whenever the
+  service restarts, redeploys, or wakes up after sleeping. The free plan has
+  no persistent disk.
 - The app sleeps after 15 minutes with no visitors, so the first visit
   afterwards takes about a minute.
-- Uploaded images are lost on every restart or redeploy, because the free
-  plan has no persistent disk.
+
+**To keep data permanently later:** create a free Postgres at <https://neon.com>
+and add its connection string as `DATABASE_URL` in Render. No code changes
+are needed.
 
 ---
 

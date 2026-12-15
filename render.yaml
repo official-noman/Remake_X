@@ -1,6 +1,8 @@
 # Render Blueprint - free web service built from the Dockerfile.
-# Database: use a free Neon Postgres and paste its connection string
-# into DATABASE_URL when Render asks for it.
+# Database: SQLite inside the container (no DATABASE_URL set).
+# NOTE: the free plan has no persistent disk, so the SQLite data resets
+# whenever the service restarts, sleeps or redeploys. Add DATABASE_URL
+# (e.g. a free Neon Postgres) later to keep data permanently.
 services:
   - type: web
     name: remake-x
@@ -14,8 +16,6 @@ services:
         generateValue: true
       - key: DEBUG
         value: "False"
-      - key: DATABASE_URL
-        sync: false
       - key: DJANGO_SUPERUSER_EMAIL
         sync: false
       - key: DJANGO_SUPERUSER_PASSWORD
